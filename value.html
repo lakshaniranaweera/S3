@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Thickness Analyzer</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        
+        .background-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('back.jpg') no-repeat center center;
+            background-size: cover;
+            filter: brightness(0.7);
+            z-index: 0;
+        }
+        
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.4) 100%);
+            z-index: 1;
+        }
+        
+        .container {
+            position: relative;
+            z-index: 2;
+            width: 90%;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            transform: translateY(20px);
+            opacity: 0;
+            animation: slideUp 0.8s ease-out forwards;
+        }
+        
+        @keyframes slideUp {
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .card-header {
+            background: linear-gradient(45deg, #1a2a6c, #b21f1f);
+            padding: 30px 20px;
+            text-align: center;
+            border-bottom: none;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .card-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.2), transparent);
+            transform: rotate(30deg);
+            animation: shine 3s infinite linear;
+        }
+        
+        @keyframes shine {
+            0% { transform: rotate(30deg) translateX(-100%); }
+            100% { transform: rotate(30deg) translateX(100%); }
+        }
+        
+        .card-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin: 0;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            position: relative;
+            z-index: 2;
+        }
+        
+        .card-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.9);
+            margin-top: 10px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .card-body {
+            padding: 30px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+        
+        /* Custom scrollbar */
+        .card-body::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .card-body::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+        
+        .card-body::-webkit-scrollbar-thumb {
+            background: linear-gradient(#1a2a6c, #b21f1f);
+            border-radius: 10px;
+        }
+        
+        .thickness-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 12px;
+        }
+        
+        .thickness-row {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            animation: fadeInUp 0.6s ease-out forwards;
+            opacity: 0;
+        }
+        
+        @keyframes fadeInUp {
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .thickness-row:hover {
+            transform: translateY(-3px);
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .thickness-row.active {
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 0 2px #1a2a6c, 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .thickness-cell {
+            padding: 15px;
+            vertical-align: middle;
+            border: none;
+        }
+        
+        .value-cell {
+            width: 15%;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: white;
+            text-align: center;
+            border-top-left-radius: 12px;
+            border-bottom-left-radius: 12px;
+        }
+        
+        .visual-cell {
+            width: 55%;
+            padding: 0 15px;
+        }
+        
+        .label-cell {
+            width: 30%;
+            font-size: 1rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.8);
+            border-top-right-radius: 12px;
+            border-bottom-right-radius: 12px;
+        }
+        
+        .thickness-bar {
+            width: 100%;
+            height: 18px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .thickness-fill {
+            height: 100%;
+            border-radius: 10px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            transition: all 0.6s ease-out;
+        }
+        
+        .btn-submit {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(45deg, #1a2a6c, #b21f1f);
+            color: white;
+            box-shadow: 0 5px 15px rgba(26, 42, 108, 0.4);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            cursor: pointer;
+            margin-top: 20px;
+            transform: translateY(20px);
+            opacity: 0;
+            animation: fadeInUp 0.8s ease-out 0.8s forwards;
+            z-index: 2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .btn-submit:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(26, 42, 108, 0.6);
+        }
+        
+        .btn-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+            background: linear-gradient(45deg, #555, #777);
+        }
+        
+        .btn-submit .spinner {
+            margin-left: 10px;
+            display: none;
+        }
+        
+        .btn-submit.analyzing .spinner {
+            display: inline-block;
+        }
+        
+        .btn-submit.analyzing .submit-text {
+            display: none;
+        }
+        
+        .btn-submit::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -60%;
+            width: 20px;
+            height: 200%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(25deg);
+            transition: all 0.5s;
+            z-index: 1;
+        }
+        
+        .btn-submit:hover::after {
+            left: 120%;
+        }
+        
+        .processing-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        
+        .processing-container.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        
+        .processing-spinner {
+            width: 80px;
+            height: 80px;
+            border: 8px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top-color: #1a2a6c;
+            border-right-color: #b21f1f;
+            animation: spin 1s linear infinite;
+            margin-bottom: 30px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .processing-text {
+            color: white;
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .progress-bar-container {
+            width: 80%;
+            max-width: 400px;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #1a2a6c, #b21f1f);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 5px;
+        }
+        
+        @media (max-width: 768px) {
+            .card-title {
+                font-size: 2rem;
+            }
+            
+            .card-subtitle {
+                font-size: 0.95rem;
+            }
+            
+            .thickness-cell {
+                padding: 12px;
+            }
+            
+            .value-cell {
+                font-size: 1.3rem;
+                width: 20%;
+            }
+            
+            .visual-cell {
+                width: 50%;
+            }
+            
+            .label-cell {
+                font-size: 0.9rem;
+                width: 30%;
+            }
+            
+            .btn-submit {
+                padding: 15px;
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="background-container"></div>
+    <div class="overlay"></div>
+    
+    <div class="container">
+        <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">தடிமன் பகுப்பாய்வி</h2>
+                <div class="card-subtitle">Select your thickness level from the table below</div>
+            </div>
+            <div class="card-body">
+                <table class="thickness-table" id="thicknessTable">
+                    <!-- Rows will be generated by JavaScript -->
+                </table>
+                
+                <button type="button" class="btn-submit" id="analyzeBtn" disabled>
+                    <span class="submit-text">தடிமன் பகுப்பாய்வி</span>
+                    <i class="fas fa-spinner spinner"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="processing-container" id="processingContainer">
+        <div class="processing-spinner"></div>
+        <div class="processing-text">தடிமன் பகுப்பாய்வி</div>
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const table = document.getElementById('thicknessTable');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const processingContainer = document.getElementById('processingContainer');
+            const progressBar = document.getElementById('progressBar');
+            let selectedValue = null;
+            
+            // Thickness data with labels and colors (1 to 10)
+            const thicknessData = [
+                { value: 1, label: "Very Fine", percentage: 10, color: "#4CAF50" },
+                { value: 2, label: "Fine", percentage: 20, color: "#4CAF50" },
+                { value: 3, label: "Medium-Fine", percentage: 30, color: "#4CAF50" },
+                { value: 4, label: "Medium", percentage: 40, color: "#4CAF50" },
+                { value: 5, label: "Medium-Coarse", percentage: 50, color: "#4CAF50" },
+                { value: 6, label: "Coarse", percentage: 60, color: "#8BC34A" },
+                { value: 7, label: "Coarse+", percentage: 70, color: "#FF9800" },
+                { value: 8, label: "Very Coarse", percentage: 80, color: "#FF5722" },
+                { value: 9, label: "Extra Coarse", percentage: 90, color: "#F44336" },
+                { value: 10, label: "Maximum", percentage: 100, color: "#D32F2F" }
+            ];
+            
+            // Generate table rows with staggered animations
+            thicknessData.forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.className = 'thickness-row';
+                row.setAttribute('data-value', item.value);
+                row.style.animationDelay = `${index * 0.05}s`;
+                
+                row.innerHTML = `
+                    <td class="value-cell">${item.value}</td>
+                    <td class="visual-cell">
+                        <div class="thickness-bar">
+                            <div class="thickness-fill" style="width: ${item.percentage}%; background: ${item.color};"></div>
+                        </div>
+                    </td>
+                    <td class="label-cell">${item.label}</td>
+                `;
+                
+                table.appendChild(row);
+            });
+            
+            const rows = document.querySelectorAll('.thickness-row');
+            
+            // Select thickness row
+            rows.forEach(row => {
+                row.addEventListener('click', function() {
+                    // Remove active class from all rows
+                    rows.forEach(r => {
+                        r.classList.remove('active');
+                        r.querySelector('.thickness-fill').style.boxShadow = 'none';
+                    });
+                    
+                    // Add active class to clicked row
+                    this.classList.add('active');
+                    this.classList.add('animate__animated', 'animate__pulse');
+                    
+                    // Add glow effect to the fill bar
+                    const fill = this.querySelector('.thickness-fill');
+                    fill.style.boxShadow = `0 0 10px ${fill.style.background}`;
+                    
+                    // Store selected value
+                    selectedValue = this.getAttribute('data-value');
+                    
+                    // Enable analyze button with animation
+                    analyzeBtn.disabled = false;
+                    analyzeBtn.classList.add('animate__animated', 'animate__pulse');
+                    
+                    // Remove animation after it completes
+                    setTimeout(() => {
+                        analyzeBtn.classList.remove('animate__animated', 'animate__pulse');
+                        this.classList.remove('animate__animated', 'animate__pulse');
+                    }, 1000);
+                });
+            });
+
+            // Analyze button handler
+            analyzeBtn.addEventListener('click', function() {
+                if (!selectedValue) return;
+                
+                // Disable button during processing
+                analyzeBtn.disabled = true;
+                analyzeBtn.classList.add('analyzing');
+                
+                // Show processing screen
+                processingContainer.classList.add('show');
+                
+                // Update progress bar over 2 seconds (2000 milliseconds)
+                const totalTime = 2000;
+                const interval = 50;
+                const increment = (interval / totalTime) * 100;
+                
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress += increment;
+                    progressBar.style.width = `${Math.min(progress, 100)}%`;
+                    
+                    if (progress >= 100) {
+                        clearInterval(progressInterval);
+                        // Redirect based on selected value
+                        if (selectedValue <= 5) {
+                            window.location.href = "try.html";
+                        } else {
+                            window.location.href = "thankyou.html";
+                        }
+                    }
+                }, interval);
+            });
+            
+            // Hover effects for rows
+            rows.forEach(row => {
+                row.addEventListener('mouseenter', function() {
+                    if (!this.classList.contains('active')) {
+                        this.classList.add('animate__animated', 'animate__headShake');
+                    }
+                });
+                
+                row.addEventListener('mouseleave', function() {
+                    this.classList.remove('animate__animated', 'animate__headShake');
+                });
+            });
+        });
+    </script>
+</body>
+</html>
